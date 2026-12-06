@@ -14,10 +14,37 @@ interface DatabaseSchema {
 const DATA_DIR = path.join(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'cybershield-db.json');
 
-let memoryFallback: DatabaseSchema = {
+/** Built-in demo analyst account so test logins work on fresh/ephemeral deployments. */
+const DEMO_USER: StoredUser = {
+  id: 'demo-analyst-001',
+  name: 'Demo Security Analyst',
+  email: 'demo@cybershield.ai',
+  role: 'analyst',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  // scrypt hash for "Demo@12345"
+  passwordHash:
+    '84c2201454a50b90991cf5d16a99b9b6:d5e8f19cf0b22106455a853939db3229057c3d5e16910b45b5db4de9f0142997e1c3476170ee558504ea44e0c043bbd270070e62fdabac3b3db67dd4448b5f1f',
+  preferences: {
+    defaultExternalIntelConsent: false,
+    defaultAiAnalysisConsent: false,
+    redactSensitiveInExports: true,
+  },
+};
+
+function ensureSeededUsers(db: DatabaseSchema): DatabaseSchema {
+  const hasDemo = db.users.some(
+    (u) => u.id === DEMO_USER.id || u.email.toLowerCase() === DEMO_USER.email
+  );
+  if (!hasDemo) {
+    db.users.unshift({ ...DEMO_USER, preferences: { ...DEMO_USER.preferences } });
+  }
+  return db;
+}
+
+let memoryFallback: DatabaseSchema = ensureSeededUsers({
   users: [],
   history: [],
-};
+});
 
 function ensureDbLoaded(): DatabaseSchema {
   try {
@@ -25,18 +52,18 @@ function ensureDbLoaded(): DatabaseSchema {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     if (!fs.existsSync(DB_FILE)) {
-      const initial: DatabaseSchema = { users: [], history: [] };
+      const initial = ensureSeededUsers({ users: [], history: [] });
       fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf8');
       return initial;
     }
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Partial<DatabaseSchema>;
-    return {
+    return ensureSeededUsers({
       users: Array.isArray(parsed.users) ? parsed.users : [],
       history: Array.isArray(parsed.history) ? parsed.history : [],
-    };
+    });
   } catch {
-    return memoryFallback;
+    return ensureSeededUsers(memoryFallback);
   }
 }
 

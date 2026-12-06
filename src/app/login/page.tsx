@@ -26,10 +26,17 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
   });
+
+  const fillDemoCredentials = () => {
+    setError(null);
+    setValue('email', 'demo@cybershield.ai', { shouldValidate: true });
+    setValue('password', 'Demo@12345', { shouldValidate: true });
+  };
 
   const onSubmit = async (values: LoginValues) => {
     setError(null);
@@ -108,6 +115,24 @@ export default function LoginPage() {
             Sign In
           </button>
         </form>
+
+        <div className="mt-5 rounded-2xl border border-cyan-400/20 bg-slate-950/60 p-3.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="font-semibold text-cyan-200">Demo Analyst Account</p>
+              <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                demo@cybershield.ai / Demo@12345
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={fillDemoCredentials}
+              className="shrink-0 rounded-lg border border-cyan-400/40 bg-cyan-500/10 px-2.5 py-1.5 font-semibold text-cyan-200 transition hover:bg-cyan-500/20"
+            >
+              Fill Demo
+            </button>
+          </div>
+        </div>
 
         <p className="mt-6 text-center text-xs text-slate-400">
           Need an account?{' '}
